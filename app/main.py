@@ -8,7 +8,7 @@ from slowapi.errors import RateLimitExceeded
 import os
 
 from app.limiter import limiter
-from app.routers import artistas, albumes, canciones, generos, relaciones
+from app.routers import artistas, albumes, canciones, generos, relaciones, spotify
 
 
 app = FastAPI(
@@ -124,3 +124,4 @@ app.include_router(albumes.router)
 app.include_router(canciones.router)
 app.include_router(generos.router)
 app.include_router(relaciones.router)
+app.include_router(spotify.router)
