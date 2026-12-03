@@ -1,9 +1,10 @@
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request
 
 from app.crud import generos as genero_crud
 from app.schemas.generos import GeneroCreate, GeneroUpdate, GeneroPatch
 from app.security import verificar_api_key
+from app.limiter import limiter
 
 
 router = APIRouter(
@@ -15,12 +16,14 @@ router = APIRouter(
 # GET: consultas públicas
 
 @router.get("/")
-def listar_generos():
+@limiter.limit("100/minute")
+def listar_generos(request: Request):
     return genero_crud.listar_generos()
 
 
 @router.get("/{genero_id}")
-def obtener_genero(genero_id: int):
+@limiter.limit("100/minute")
+def obtener_genero(request: Request, genero_id: int):
     resultado = genero_crud.obtener_genero(genero_id)
 
     if not resultado:
@@ -35,7 +38,8 @@ def obtener_genero(genero_id: int):
 # POST: crear género (requiere API Key)
 
 @router.post("/", dependencies=[Depends(verificar_api_key)])
-def crear_genero(genero: GeneroCreate):
+@limiter.limit("100/minute")
+def crear_genero(request: Request, genero: GeneroCreate):
     resultado = genero_crud.crear_genero(
         genero.model_dump()
     )
@@ -49,7 +53,9 @@ def crear_genero(genero: GeneroCreate):
     "/{genero_id}",
     dependencies=[Depends(verificar_api_key)]
 )
+@limiter.limit("100/minute")
 def actualizar_genero(
+    request: Request,
     genero_id: int,
     genero: GeneroUpdate
 ):
@@ -73,7 +79,9 @@ def actualizar_genero(
     "/{genero_id}",
     dependencies=[Depends(verificar_api_key)]
 )
+@limiter.limit("100/minute")
 def actualizar_parcial_genero(
+    request: Request,
     genero_id: int,
     genero: GeneroPatch
 ):
@@ -105,7 +113,8 @@ def actualizar_parcial_genero(
     "/{genero_id}",
     dependencies=[Depends(verificar_api_key)]
 )
-def eliminar_genero(genero_id: int):
+@limiter.limit("100/minute")
+def eliminar_genero(request: Request, genero_id: int):
     resultado = genero_crud.eliminar_genero(genero_id)
 
     if not resultado:

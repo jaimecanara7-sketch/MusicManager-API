@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request
 
 from app.crud import relaciones as relaciones_crud
 from app.schemas.relaciones import (
@@ -7,6 +7,7 @@ from app.schemas.relaciones import (
     ArtistaCancionCreate
 )
 from app.security import verificar_api_key
+from app.limiter import limiter
 
 
 router = APIRouter(
@@ -20,12 +21,14 @@ router = APIRouter(
 # GET: consulta pública
 
 @router.get("/artistas/{artista_id}/albumes")
-def listar_albumes_artista(artista_id: int):
+@limiter.limit("100/minute")
+def listar_albumes_artista(request: Request, artista_id: int):
     return relaciones_crud.listar_albumes_artista(artista_id)
 
 
 @router.get("/albumes/{album_id}/artistas")
-def listar_artistas_album(album_id: int):
+@limiter.limit("100/minute")
+def listar_artistas_album(request: Request, album_id: int):
     return relaciones_crud.listar_artistas_album(album_id)
 
 
@@ -35,7 +38,8 @@ def listar_artistas_album(album_id: int):
     "/artistas-albumes",
     dependencies=[Depends(verificar_api_key)]
 )
-def asociar_artista_album(datos: ArtistaAlbumCreate):
+@limiter.limit("100/minute")
+def asociar_artista_album(request: Request, datos: ArtistaAlbumCreate):
     resultado = relaciones_crud.asociar_artista_album(
         datos.artista_id,
         datos.album_id
@@ -50,7 +54,12 @@ def asociar_artista_album(datos: ArtistaAlbumCreate):
     "/artistas/{artista_id}/albumes/{album_id}",
     dependencies=[Depends(verificar_api_key)]
 )
-def eliminar_artista_album(artista_id: int, album_id: int):
+@limiter.limit("100/minute")
+def eliminar_artista_album(
+    request: Request,
+    artista_id: int,
+    album_id: int
+):
     resultado = relaciones_crud.eliminar_artista_album(
         artista_id,
         album_id
@@ -72,17 +81,20 @@ def eliminar_artista_album(artista_id: int, album_id: int):
 # GET: consultas públicas
 
 @router.get("/artistas/{artista_id}/canciones")
-def listar_canciones_artista(artista_id: int):
+@limiter.limit("100/minute")
+def listar_canciones_artista(request: Request, artista_id: int):
     return relaciones_crud.listar_canciones_artista(artista_id)
 
 
 @router.get("/canciones/{cancion_id}/artistas")
-def listar_artistas_cancion(cancion_id: int):
+@limiter.limit("100/minute")
+def listar_artistas_cancion(request: Request, cancion_id: int):
     return relaciones_crud.listar_artistas_cancion(cancion_id)
 
 
 @router.get("/canciones/{cancion_id}/genero")
-def obtener_genero_cancion(cancion_id: int):
+@limiter.limit("100/minute")
+def obtener_genero_cancion(request: Request, cancion_id: int):
     resultado = relaciones_crud.obtener_genero_cancion(cancion_id)
 
     if not resultado:
@@ -100,7 +112,8 @@ def obtener_genero_cancion(cancion_id: int):
     "/artistas-canciones",
     dependencies=[Depends(verificar_api_key)]
 )
-def asociar_artista_cancion(datos: ArtistaCancionCreate):
+@limiter.limit("100/minute")
+def asociar_artista_cancion(request: Request, datos: ArtistaCancionCreate):
     resultado = relaciones_crud.asociar_artista_cancion(
         datos.artista_id,
         datos.cancion_id
@@ -115,7 +128,9 @@ def asociar_artista_cancion(datos: ArtistaCancionCreate):
     "/artistas/{artista_id}/canciones/{cancion_id}",
     dependencies=[Depends(verificar_api_key)]
 )
+@limiter.limit("100/minute")
 def eliminar_artista_cancion(
+    request: Request,
     artista_id: int,
     cancion_id: int
 ):

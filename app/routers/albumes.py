@@ -1,9 +1,10 @@
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request
 
 from app.crud import albumes as album_crud
 from app.schemas.albumes import AlbumCreate, AlbumUpdate, AlbumPatch
 from app.security import verificar_api_key
+from app.limiter import limiter
 
 
 router = APIRouter(
@@ -15,12 +16,14 @@ router = APIRouter(
 # GET: consultas públicas
 
 @router.get("/")
-def listar_albumes():
+@limiter.limit("100/minute")
+def listar_albumes(request: Request):
     return album_crud.listar_albumes()
 
 
 @router.get("/{album_id}")
-def obtener_album(album_id: int):
+@limiter.limit("100/minute")
+def obtener_album(request: Request, album_id: int):
     resultado = album_crud.obtener_album(album_id)
 
     if not resultado:
@@ -35,7 +38,8 @@ def obtener_album(album_id: int):
 # POST: crear álbum (requiere API Key)
 
 @router.post("/", dependencies=[Depends(verificar_api_key)])
-def crear_album(album: AlbumCreate):
+@limiter.limit("100/minute")
+def crear_album(request: Request, album: AlbumCreate):
     resultado = album_crud.crear_album(
         album.model_dump()
     )
@@ -49,7 +53,9 @@ def crear_album(album: AlbumCreate):
     "/{album_id}",
     dependencies=[Depends(verificar_api_key)]
 )
+@limiter.limit("100/minute")
 def actualizar_album(
+    request: Request,
     album_id: int,
     album: AlbumUpdate
 ):
@@ -73,7 +79,9 @@ def actualizar_album(
     "/{album_id}",
     dependencies=[Depends(verificar_api_key)]
 )
+@limiter.limit("100/minute")
 def actualizar_parcial_album(
+    request: Request,
     album_id: int,
     album: AlbumPatch
 ):
@@ -105,7 +113,8 @@ def actualizar_parcial_album(
     "/{album_id}",
     dependencies=[Depends(verificar_api_key)]
 )
-def eliminar_album(album_id: int):
+@limiter.limit("100/minute")
+def eliminar_album(request: Request, album_id: int):
     resultado = album_crud.eliminar_album(album_id)
 
     if not resultado:

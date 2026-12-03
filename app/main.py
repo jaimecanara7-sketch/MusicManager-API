@@ -1,9 +1,13 @@
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from postgrest.exceptions import APIError
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 import os
 
+from app.limiter import limiter
 from app.routers import artistas, albumes, canciones, generos, relaciones
 
 
@@ -23,15 +27,27 @@ app = FastAPI(
     openapi_url="/openapi.json",
 )
 
-# CORS se configura mediante una lista separada por comas en producción.
-# Si no se define, se permiten orígenes locales habituales para desarrollo.
+# Configuración de SlowAPI.
+app.state.limiter = limiter
+app.add_exception_handler(
+    RateLimitExceeded,
+    _rate_limit_exceeded_handler
+)
+
+
+# Configuración CORS.
 _origins = os.getenv(
     "CORS_ORIGINS",
     "http://localhost:3000,http://127.0.0.1:3000"
 )
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[origin.strip() for origin in _origins.split(",") if origin.strip()],
+    allow_origins=[
+        origin.strip()
+        for origin in _origins.split(",")
+        if origin.strip()
+    ],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-API-Key"],
@@ -63,7 +79,10 @@ async def gestionar_error_supabase(request: Request, error: APIError):
     if codigo == "23502":
         return JSONResponse(
             status_code=422,
-            content={"error": "Campo obligatorio", "mensaje": "Falta un campo obligatorio"},
+            content={
+                "error": "Campo obligatorio",
+                "mensaje": "Falta un campo obligatorio",
+            },
         )
 
     if codigo == "23514":
@@ -75,7 +94,6 @@ async def gestionar_error_supabase(request: Request, error: APIError):
             },
         )
 
-    # No se devuelven mensajes internos ni credenciales al cliente.
     return JSONResponse(
         status_code=400,
         content={
@@ -96,7 +114,8 @@ def inicio():
 
 
 @app.get("/health", tags=["Estado"], summary="Comprobación de disponibilidad")
-def health_check():
+@limiter.limit("100/minute")
+def health_check(request: Request):
     return {"status": "ok"}
 
 

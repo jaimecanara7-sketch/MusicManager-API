@@ -1,9 +1,10 @@
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request
 
 from app.crud import canciones as cancion_crud
 from app.schemas.canciones import CancionCreate, CancionUpdate, CancionPatch
 from app.security import verificar_api_key
+from app.limiter import limiter
 
 
 router = APIRouter(
@@ -15,12 +16,14 @@ router = APIRouter(
 # GET: consultas públicas
 
 @router.get("/")
-def listar_canciones():
+@limiter.limit("100/minute")
+def listar_canciones(request: Request):
     return cancion_crud.listar_canciones()
 
 
 @router.get("/{cancion_id}")
-def obtener_cancion(cancion_id: int):
+@limiter.limit("100/minute")
+def obtener_cancion(request: Request, cancion_id: int):
     resultado = cancion_crud.obtener_cancion(cancion_id)
 
     if not resultado:
@@ -35,7 +38,8 @@ def obtener_cancion(cancion_id: int):
 # POST: crear canción (requiere API Key)
 
 @router.post("/", dependencies=[Depends(verificar_api_key)])
-def crear_cancion(cancion: CancionCreate):
+@limiter.limit("100/minute")
+def crear_cancion(request: Request, cancion: CancionCreate):
     resultado = cancion_crud.crear_cancion(
         cancion.model_dump()
     )
@@ -49,7 +53,9 @@ def crear_cancion(cancion: CancionCreate):
     "/{cancion_id}",
     dependencies=[Depends(verificar_api_key)]
 )
+@limiter.limit("100/minute")
 def actualizar_cancion(
+    request: Request,
     cancion_id: int,
     cancion: CancionUpdate
 ):
@@ -73,7 +79,9 @@ def actualizar_cancion(
     "/{cancion_id}",
     dependencies=[Depends(verificar_api_key)]
 )
+@limiter.limit("100/minute")
 def actualizar_parcial_cancion(
+    request: Request,
     cancion_id: int,
     cancion: CancionPatch
 ):
@@ -105,7 +113,8 @@ def actualizar_parcial_cancion(
     "/{cancion_id}",
     dependencies=[Depends(verificar_api_key)]
 )
-def eliminar_cancion(cancion_id: int):
+@limiter.limit("100/minute")
+def eliminar_cancion(request: Request, cancion_id: int):
     resultado = cancion_crud.eliminar_cancion(cancion_id)
 
     if not resultado:
