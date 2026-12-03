@@ -1,25 +1,64 @@
+
 # Credenciales y configuración local
 .env
 .env.*
 !.env.example
+.envrc
 
 # Entornos virtuales
 .venv/
 venv/
 env/
+ENV/
+env.bak/
+venv.bak/
 
 # Python
 __pycache__/
 *.py[cod]
+*.so
+*$py.class
+.Python
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
+.tox/
+.nox/
+.hypothesis/
+.mypy_cache/
+.dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+
+# Distribución y paquetes
+build/
+dist/
+downloads/
+eggs/
+.eggs/
+*.egg-info/
+.installed.cfg
+*.egg
+wheels/
 
 # Editores y sistemas
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+tempCodeRunnerFile.py
 
-# Logs
+# Logs y temporales
 *.log
+*.manifest
+*.spec
+
+# Otros entornos
+.pdm-python
+.pdm-build/
+.pixi/
+__pypackages__/
+.ipynb_checkpoints
+.streamlit/secrets.toml
