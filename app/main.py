@@ -8,6 +8,7 @@ from slowapi.errors import RateLimitExceeded
 import os
 
 from app.limiter import limiter
+from app import auth
 from app.routers import artistas, albumes, canciones, generos, relaciones, spotify
 
 
