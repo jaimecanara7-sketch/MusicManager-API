@@ -1,3 +1,4 @@
+
 """Endpoints para consultar el catálogo de Spotify."""
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -30,7 +31,30 @@ def buscar_spotify(
         )
 
     try:
-        return buscar_en_spotify(consulta, tipo, limite)
+        resultados = buscar_en_spotify(consulta, tipo, limite)
+
+        clave = {
+            "artist": "artists",
+            "album": "albums",
+            "track": "tracks"
+        }[tipo]
+
+        elementos = resultados[clave]["items"]
+
+        return {
+            "total": resultados[clave]["total"],
+            "resultados": [
+                {
+                    "nombre": elemento.get("name"),
+                    "spotify_id": elemento.get("id"),
+                    "tipo": elemento.get("type"),
+                    "spotify_url": elemento.get(
+                        "external_urls", {}
+                    ).get("spotify")
+                }
+                for elemento in elementos
+            ]
+        }
 
     except requests.RequestException:
         raise HTTPException(
